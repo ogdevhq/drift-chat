@@ -716,6 +716,7 @@ function App() {
                 <input
                   ref={input}
                   aria-label="Message"
+                  aria-describedby="message-limit"
                   value={draft}
                   onChange={(e) =>
                     setDrafts((ds) => ({ ...ds, [key]: e.target.value }))
@@ -745,7 +746,9 @@ function App() {
                 </button>
               </form>
               <div className="composer-footer">
-                <span>plain text · be kind to strangers</span>
+                <span id="message-limit">
+                  {draft.length.toLocaleString()} / 2,000 characters
+                </span>
                 <span>
                   <kbd>Enter</kbd> to send
                 </span>

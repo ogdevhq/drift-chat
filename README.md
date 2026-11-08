@@ -55,3 +55,7 @@ GitHub Actions installs the locked dependencies, checks color contrast, and type
 ### Browser regression checks
 
 Run `npx playwright install chromium` once, then `npm run test:browser`. CI runs the suite before Pages deployment. Chromium checks desktop and mobile layouts under `/drift-chat/`: keyboard sending, blank input, literal markup, simulated replies, command navigation, draft and DM isolation, room creation/reset, search, and reactions. Axe checks the landing screen and command palette for WCAG A/AA violations; automated checks do not replace a full accessibility audit.
+
+## Small improvement · November 7, 2026
+
+The message composer shows the current draft length against its 2,000-character limit. The counter follows each conversation draft and resets after sending.

@@ -7,11 +7,14 @@ test('keyboard sending rejects blank messages and renders markup as text', async
   const input = page.getByRole('textbox', { name: 'Message', exact: true });
   await input.fill('   ');
   await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeDisabled();
+  await input.fill('x'.repeat(2000));
+  await expect(page.locator('#message-limit')).toHaveText('2,000 / 2,000 characters');
   await input.fill('<b>hello room</b>');
   await input.press('Enter');
   await expect(page.getByRole('log')).toContainText('<b>hello room</b>');
   await expect(page.getByRole('log').locator('b')).toHaveCount(0);
   await expect(input).toHaveValue('');
+  await expect(page.locator('#message-limit')).toHaveText('0 / 2,000 characters');
   await expect(page.getByRole('log')).toContainText('I like that thought. Tell me a little more.');
 });
 
