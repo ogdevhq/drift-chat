@@ -24,7 +24,7 @@ Open http://127.0.0.1:5184. `npm run build` runs strict TypeScript checking and 
 5. Copy a room ID, toggle a reaction, or insert an emoji.
 6. Use **Reset demo** in the bottom of the rail to restore the fixtures.
 
-The top navigation opens room and participant pickers on narrow screens. Press Ctrl+K (or Cmd+K on macOS) to filter rooms, people, and actions in the command palette. Tab moves between results, Enter opens the focused result, and Escape closes the palette. Each conversation keeps its own draft while you move around. Native dialogs support keyboard focus containment and Escape; controls have accessible names and visible focus styles.
+The top navigation opens room and participant pickers on narrow screens. Press Ctrl+K (or Cmd+K on macOS) to filter rooms, people, and actions in the command palette. Tab moves between results, Enter opens the focused result, and Escape closes the palette. Each conversation keeps its own draft while you move around. The message composer shows the current draft length against its 2,000-character limit. The counter follows each conversation draft and resets after sending. Native dialogs support keyboard focus containment and Escape; controls have accessible names and visible focus styles.
 
 ## Demo boundary
 
@@ -55,7 +55,3 @@ GitHub Actions installs the locked dependencies, checks color contrast, and type
 ### Browser regression checks
 
 Run `npx playwright install chromium` once, then `npm run test:browser`. CI runs the suite before Pages deployment. Chromium checks desktop and mobile layouts under `/drift-chat/`: keyboard sending, blank input, literal markup, simulated replies, command navigation, draft and DM isolation, room creation/reset, search, and reactions. Axe checks the landing screen and command palette for WCAG A/AA violations; automated checks do not replace a full accessibility audit.
-
-## Small improvement · November 7, 2026
-
-The message composer shows the current draft length against its 2,000-character limit. The counter follows each conversation draft and resets after sending.
