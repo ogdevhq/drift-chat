@@ -1,6 +1,6 @@
 # drift
 
-[Live demo](https://harvestmoonpete.github.io/drift-chat/) · [Source](https://github.com/harvestmoonpete/drift-chat)
+[Live demo](https://ogdevhq.github.io/drift-chat/) · [Source](https://github.com/ogdevhq/drift-chat)
 
 A UI-first anonymous chat prototype built with React, TypeScript, and Vite. Rooms use UUIDs as their identity, with optional topics to help people discover conversations. Anonymous aliases replace profiles.
 
