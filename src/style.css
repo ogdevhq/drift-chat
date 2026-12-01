@@ -1547,3 +1547,16 @@ dialog,
     gap: 6px;
   }
 }
+
+/* Live peers in this room (other tabs or the drift server) */
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid #3f6b52;
+  color: #9fe0b4;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  white-space: nowrap;
+}
