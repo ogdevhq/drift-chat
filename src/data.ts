@@ -1,3 +1,7 @@
+import { sessionAlias } from "./identity";
+
+/** This tab's anonymous alias. */
+const ME = sessionAlias();
 export type Person = { id: string; color: string; note: string };
 export type Message = {
   id: string;
@@ -16,7 +20,7 @@ export type Room = {
   joined: boolean;
 };
 export const people: Person[] = [
-  { id: "7C42", color: "lime", note: "You, for now" },
+  { id: ME, color: "lime", note: "You, for now" },
   { id: "A19F", color: "peach", note: "Here for a good conversation" },
   { id: "B284", color: "lavender", note: "Mostly curious" },
   { id: "E603", color: "blue", note: "Taking the scenic route" },
@@ -36,7 +40,7 @@ export const initialRooms: Room[] = [
     id: "8a3f2e91-4d6b-4c28-9a17-bb06e3d521f0",
     topic: "The little things",
     category: "EVERYDAY LIFE",
-    members: ["7C42", "A19F", "B284", "E603", "F91D", "C508"],
+    members: [ME, "A19F", "B284", "E603", "F91D", "C508"],
     joined: true,
     messages: [
       msg(
@@ -67,7 +71,7 @@ export const initialRooms: Room[] = [
       ),
       msg(
         "m5",
-        "7C42",
+        ME,
         "This room, honestly. Nice to stumble into a conversation that isn’t trying to sell me anything.",
         "14:35",
       ),
@@ -83,7 +87,7 @@ export const initialRooms: Room[] = [
     id: "c91b0a64-8e23-4f10-a626-23b7d5a92e11",
     topic: "After the credits",
     category: "FILM & CULTURE",
-    members: ["7C42", "A19F", "F91D"],
+    members: [ME, "A19F", "F91D"],
     joined: true,
     unread: 2,
     messages: [
@@ -105,7 +109,7 @@ export const initialRooms: Room[] = [
     id: "2f8d4c07-f692-45ba-b280-cc0a5179d324",
     topic: "Things we’re making",
     category: "CREATIVE CORNER",
-    members: ["7C42", "B284", "C508"],
+    members: [ME, "B284", "C508"],
     joined: true,
     messages: [
       msg(

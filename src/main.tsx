@@ -9,6 +9,9 @@ import {
   type Person,
   type Message,
 } from "./data";
+import { colorFor } from "./identity";
+import { useLiveRooms } from "./useLiveRooms";
+import { liveToken } from "./boot-state";
 import "./style.css";
 function Avatar({
   person,
@@ -26,8 +29,18 @@ function Avatar({
     </span>
   );
 }
-const person = (id: string) => people.find((p) => p.id === id)!;
+// Live peers from other tabs or the server are not fixtures: give them a stable look.
+const person = (id: string): Person =>
+  people.find((p) => p.id === id) ?? {
+    id,
+    color: colorFor(id),
+    note: "Live in this room",
+  };
 const alias = (id: string) => `anon-${id.toLowerCase()}`;
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const inviteLink = (id: string) =>
+  `${location.origin}${location.pathname}#room=${id}`;
 type View = { kind: "room" | "dm" | "discover"; id: string };
 function Modal({
   title,
@@ -86,9 +99,33 @@ function App() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const liveRooms = useLiveRooms({
+    rooms,
+    setRooms,
+    setTyping,
+    openRoom: (id) => change({ kind: "room", id }),
+    notify: setToast,
+    token: liveToken(),
+  });
+  // Invite links (#room=<uuid>) open a room, asking live peers for it if this tab lacks it.
+  useEffect(() => {
+    const openFromHash = () => {
+      const id = new URLSearchParams(location.hash.slice(1)).get("room");
+      if (!id || !uuidPattern.test(id)) return;
+      if (!liveRooms.open(id)) join(id);
+    };
+    const timer = setTimeout(openFromHash, 150);
+    window.addEventListener("hashchange", openFromHash);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", openFromHash);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const room =
     view.kind === "room" ? rooms.find((r) => r.id === view.id) : undefined;
   const key = `${view.kind}:${view.id}`;
+  const liveCount = room ? liveRooms.live[room.id]?.length || 0 : 0;
   const draft = drafts[key] || "";
   const messages =
     room?.messages || (view.kind === "dm" ? dms[view.id] || [] : []);
@@ -138,6 +175,7 @@ function App() {
       ),
     );
     change({ kind: "room", id });
+    liveRooms.join(id);
   }
   function dm(id: string) {
     if (id === me.id) return;
@@ -167,13 +205,16 @@ function App() {
         hour12: false,
       }),
     });
-    update((ms) => [...ms, newMessage(me.id, draft.trim())]);
+    const mine = newMessage(me.id, draft.trim());
+    update((ms) => [...ms, mine]);
+    if (room) liveRooms.message(room.id, mine);
     setDrafts((ds) => ({ ...ds, [key]: "" }));
     setEmoji(false);
     const other =
       room?.members.find((id) => id !== me.id) ||
       (view.kind === "dm" ? view.id : undefined);
-    if (other) {
+    // Scripted fixture replies only when no live person is in the room to answer.
+    if (other && !(room && liveRooms.live[room.id]?.length)) {
       setTyping((t) => ({ ...t, [key]: (t[key] || 0) + 1 }));
       const answers = [
         "Glad you wandered in. What’s on your mind?",
@@ -196,6 +237,8 @@ function App() {
   function reset() {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    for (const r of rooms) if (r.joined) liveRooms.leave(r.id);
+    for (const r of initialRooms) if (r.joined) liveRooms.join(r.id);
     setRooms(structuredClone(initialRooms));
     setDms(structuredClone(initialDMs));
     setDrafts({});
@@ -208,8 +251,8 @@ function App() {
   async function copy() {
     if (!room) return;
     try {
-      await navigator.clipboard.writeText(room.id);
-      setToast("Room ID copied.");
+      await navigator.clipboard.writeText(inviteLink(room.id));
+      setToast("Invite link copied. Open it in another tab to chat live.");
     } catch {
       setToast("Clipboard unavailable. Select the room ID to copy it.");
     }
@@ -308,7 +351,7 @@ function App() {
           <p>Every room is a place of its own.</p>
           <code>{room.id}</code>
           <button onClick={copy}>
-            <Icon name="copy" size={15} /> Copy room ID
+            <Icon name="copy" size={15} /> Copy invite link
           </button>
         </section>
       )}
@@ -374,7 +417,7 @@ function App() {
           >
             <Icon name="reset" size={19} />
           </button>
-          <span className="identity-orb" title="Your demo identity: anon-7c42">
+          <span className="identity-orb" title={`Your demo identity: ${alias(me.id)}`}>
             7C
           </span>
         </div>
@@ -435,7 +478,7 @@ function App() {
           <Avatar person={me} small />
           <span>
             <strong>
-              anon-7c42 <span>YOU</span>
+              {alias(me.id)} <span>YOU</span>
             </strong>
             <small>session · anonymous</small>
           </span>
@@ -483,6 +526,11 @@ function App() {
                 <Icon name="users" size={17} />
                 {room?.members.length || 2}
               </span>
+              {liveCount > 0 && (
+                <span className="live-badge" title="People here live right now">
+                  ● {liveCount} live
+                </span>
+              )}
               <button
                 className="icon-button"
                 aria-label="Conversation details"
@@ -496,7 +544,11 @@ function App() {
         <div className="demo-strip">
           <span className="demo-label">[ demo ]</span>
           <span>
-            Simulated people and replies. Messages disappear when you refresh.
+            {liveRooms.mode === "server"
+              ? "Live rooms on your local drift server. Fixture people are still simulated."
+              : liveRooms.mode === "tabs"
+                ? "Simulated people, plus anyone in this room in your other tabs. Copy the invite link from room details to try it."
+                : "Simulated people and replies. Messages disappear when you refresh."}
           </span>
         </div>
         {view.kind === "discover" ? (
@@ -573,8 +625,24 @@ function App() {
             ) && (
               <div className="empty-state">
                 <h3>No rooms found.</h3>
-                <p>Try another topic or create a room of your own.</p>
-                {createButton}
+                {uuidPattern.test(search.trim()) ? (
+                  <>
+                    <p>That looks like a room ID. Someone may have it open live.</p>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        if (!liveRooms.open(search.trim())) join(search.trim());
+                      }}
+                    >
+                      Join live room
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>Try another topic or create a room of your own.</p>
+                    {createButton}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -686,7 +754,11 @@ function App() {
             </div>
             <div className="composer-wrap">
               <div className="typing-placeholder" role="status">
-                {typing[key] > 0 ? "Someone is typing… (simulated)" : ""}
+                {typing[key] > 0
+                  ? liveCount
+                    ? "Someone is typing…"
+                    : "Someone is typing… (simulated)"
+                  : ""}
               </div>
               {emoji && (
                 <div className="emoji-picker" aria-label="Choose an emoji">
@@ -718,8 +790,10 @@ function App() {
                   aria-label="Message"
                   aria-describedby="message-limit"
                   value={draft}
-                  onChange={(e) =>
-                    setDrafts((ds) => ({ ...ds, [key]: e.target.value }))
+                  onChange={(e) => {
+                    if (room) liveRooms.typing(room.id);
+                    setDrafts((ds) => ({ ...ds, [key]: e.target.value }));
+                  }
                   }
                   placeholder={
                     room
@@ -765,7 +839,15 @@ function App() {
           {view.kind === "discover"
             ? `${rooms.length} rooms`
             : `${messages.length} messages`}
-          <span className="status-secondary"> · local simulation · v0.2</span>
+          <span className="status-secondary">
+            {" · "}
+            {liveRooms.mode === "server"
+              ? "live · server"
+              : liveRooms.mode === "tabs"
+                ? "live · tabs"
+                : "local simulation"}
+            {" · v0.3"}
+          </span>
         </span>
         <button
           onClick={() => {
@@ -884,7 +966,15 @@ function App() {
                   },
                 ]);
                 change({ kind: "room", id });
-                setToast("Room created. You have the first word.");
+                liveRooms.announce({
+                  id,
+                  topic: topic.trim() || "An open conversation",
+                  category: "NEW CONVERSATIONS",
+                  members: [me.id],
+                  messages: [],
+                  joined: true,
+                });
+                setToast("Room created. Copy the invite link to bring someone in.");
               }}
             >
               <p>

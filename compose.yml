@@ -1,0 +1,6 @@
+name: drift-chat
+services:
+  drift:
+    build: .
+    ports: ["127.0.0.1:8084:3000"]
+    restart: on-failure

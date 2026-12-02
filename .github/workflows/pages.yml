@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:contrast
+      - run: npm run check:server
+      - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
@@ -28,6 +30,16 @@ jobs:
           name: browser-failures
           path: test-results/
           retention-days: 7
+      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: npm run test:browser:live
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: live-server-failures
+          path: test-results/
+          retention-days: 7
+      - if: always()
+        run: docker compose logs && docker compose down
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
